@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>DSM Chatbot Test</title>
+</head>
+<body style="font-family: Arial; background: #f0f0f0; 
+    display:flex; justify-content:center; 
+    align-items:center; height:100vh; margin:0;">
+
+<div style="width:380px; height:550px; background:white;
+    border-radius:16px; box-shadow:0 4px 20px rgba(0,0,0,0.15);
+    display:flex; flex-direction:column; overflow:hidden;">
+
+    <!-- Header -->
+    <div style="background:#059669; color:white; 
+        padding:16px; font-weight:bold; font-size:15px;">
+        🤖 DSM Assistant — Test Mode
+    </div>
+
+    <!-- Messages -->
+    <div id="messages" style="flex:1; overflow-y:auto; 
+        padding:14px; display:flex; flex-direction:column; 
+        gap:10px; background:#f8fafc;">
+        <div style="background:white; padding:10px 14px;
+            border-radius:14px 14px 14px 0; max-width:82%;
+            font-size:13px; box-shadow:0 1px 4px rgba(0,0,0,0.06);">
+            Hi! 👋 I am your DSM Assistant. 
+            Ask me anything about deviation, 
+            penalties or how to use this tool!
+        </div>
+    </div>
+
+    <!-- Suggested Questions -->
+    <div style="padding:8px 12px; background:#f8fafc;
+        display:flex; flex-wrap:wrap; gap:6px;">
+        <button onclick="ask('What is DSM?')"
+            style="background:white; border:1px solid #d1fae5;
+            border-radius:12px; padding:4px 10px;
+            font-size:11px; cursor:pointer; color:#059669;">
+            What is DSM?
+        </button>
+        <button onclick="ask('What is deviation?')"
+            style="background:white; border:1px solid #d1fae5;
+            border-radius:12px; padding:4px 10px;
+            font-size:11px; cursor:pointer; color:#059669;">
+            What is deviation?
+        </button>
+        <button onclick="ask('How to upload data?')"
+            style="background:white; border:1px solid #d1fae5;
+            border-radius:12px; padding:4px 10px;
+            font-size:11px; cursor:pointer; color:#059669;">
+            How to upload data?
+        </button>
+        <button onclick="ask('What is over injection?')"
+            style="background:white; border:1px solid #d1fae5;
+            border-radius:12px; padding:4px 10px;
+            font-size:11px; cursor:pointer; color:#059669;">
+            What is over injection?
+        </button>
+    </div>
+
+    <!-- Input -->
+    <div style="padding:12px; border-top:1px solid #eee;
+        display:flex; gap:8px; background:white;">
+        <input id="input" type="text"
+            placeholder="Ask anything about DSM..."
+            onkeypress="if(event.key==='Enter') send()"
+            style="flex:1; padding:10px 14px;
+            border:1.5px solid #e2e8f0; border-radius:25px;
+            outline:none; font-size:13px;" />
+        <button onclick="send()"
+            style="background:#059669; color:white;
+            border:none; border-radius:50%;
+            width:40px; height:40px;
+            cursor:pointer; font-size:16px;">➤</button>
+    </div>
+</div>
+
+<script>
+let history = [];
+
+function ask(question) {
+    document.getElementById("input").value = question;
+    send();
+}
+
+async function send() {
+    const input = document.getElementById("input");
+    const messages = document.getElementById("messages");
+    const text = input.value.trim();
+    if (!text) return;
+
+    messages.innerHTML += `
+        <div style="background:#059669; color:white;
+            padding:10px 14px; border-radius:14px 14px 0 14px;
+            max-width:82%; font-size:13px; margin-left:auto;">
+            ${text}
+        </div>`;
+    input.value = "";
+    messages.scrollTop = messages.scrollHeight;
+
+    messages.innerHTML += `
+        <div id="typing" style="background:white;
+            padding:10px 14px; border-radius:14px;
+            font-size:13px; color:#999;">
+            🤖 Typing...
+        </div>`;
+    messages.scrollTop = messages.scrollHeight;
+
+    try {
+        const res = await fetch("http://localhost:5050/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: text, history: history })
+        });
+
+        const data = await res.json();
+
+        history.push({ role: "user", content: text });
+        history.push({ role: "assistant", content: data.reply });
+
+        if (history.length > 12) history = history.slice(-12);
+
+        document.getElementById("typing").remove();
+        messages.innerHTML += `
+            <div style="background:white; padding:10px 14px;
+                border-radius:14px 14px 14px 0; max-width:82%;
+                font-size:13px;
+                box-shadow:0 1px 4px rgba(0,0,0,0.06);">
+                ${data.reply}
+            </div>`;
+        messages.scrollTop = messages.scrollHeight;
+
+    } catch(e) {
+        document.getElementById("typing").remove();
+        messages.innerHTML += `
+            <div style="background:white; padding:10px 14px;
+                border-radius:14px; font-size:13px; color:red;">
+                Error! Make sure app.py is running on port 5050!
+            </div>`;
+    }
+}
+</script>
+</body>
+</html>
